@@ -60,22 +60,20 @@ void DedupSink::operator()(const Detection& detection) {
         inner_(detection);
         return;
     }
-    for (auto& entry : entries_) {
-        if (entry.rule == detection.rule && entry.pid == detection.pid) {
-            if (detection.ts.ms >= entry.first_ts_ms &&
-                detection.ts.ms - entry.first_ts_ms <= period_ms_) {
-                if (suppressed_ != nullptr) {
-                    ++(*suppressed_);
-                }
-                return;
+
+    DedupKey key{detection.rule, detection.pid};
+    auto [it, inserted] = first_seen_.try_emplace(std::move(key), detection.ts.ms);
+    if (!inserted) {
+        if (detection.ts.ms >= it->second &&
+            detection.ts.ms - it->second <= period_ms_) {
+            if (suppressed_ != nullptr) {
+                ++(*suppressed_);
             }
-            entry.first_ts_ms = detection.ts.ms;
-            inner_(detection);
             return;
         }
+        it->second = detection.ts.ms;
     }
 
-    entries_.push_back({detection.rule, detection.pid, detection.ts.ms});
     inner_(detection);
 }
 
