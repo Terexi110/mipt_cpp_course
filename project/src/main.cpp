@@ -15,6 +15,7 @@
 #include "field_traits.h"
 #include "file_source.h"
 #include "limit_handler.h"
+#include "os_handle.h"
 #include "os_source.h"
 
 namespace nano_edr {
@@ -138,7 +139,12 @@ int main(int argc, char** argv) {
 
         std::unique_ptr<nano_edr::IEventSource> source;
         if (config.os_source) {
-            source = std::make_unique<nano_edr::OsSource>(config.log_path);
+            auto os = nano_edr::OsHandle::Open(config.log_path);
+            if (!os) {
+                std::print(stderr, "ошибка: {}\n", os.error().Message());
+                return 1;
+            }
+            source = std::make_unique<nano_edr::OsSource>(std::move(*os));
         } else {
             source = std::make_unique<nano_edr::FileSource>(config.log_path);
         }

@@ -7,7 +7,7 @@
 
 #include "event.h"
 #include "event_source.h"
-#include "os.h"
+#include "os_handle.h"
 
 namespace nano_edr {
 
@@ -29,7 +29,7 @@ Event MakeEventFromOs(const os_event* ev) {
 
 }  // namespace
 
-OsSource::OsSource(const std::string& config_path) : handle_(config_path) {}
+OsSource::OsSource(OsHandle handle) : handle_(std::move(handle)) {}
 
 void OsSource::Trampoline(const os_event* ev, void* ctx) noexcept {
     if (ctx == nullptr) {
@@ -49,17 +49,24 @@ void OsSource::Trampoline(const os_event* ev, void* ctx) noexcept {
 }
 
 void OsSource::Run(IEventHandler* handler) {
-    handle_.Subscribe(&OsSource::Trampoline, handler);
-    handle_.Start();
+    if (const auto res = handle_.Subscribe(&OsSource::Trampoline, handler); !res) {
+        throw std::runtime_error(res.error().Message());
+    }
+    if (const auto res = handle_.Start(); !res) {
+        throw std::runtime_error(res.error().Message());
+    }
 
-    os_status status = OS_OK;
-    while ((status = handle_.Wait(1000)) == OS_TIMEOUT) {
+    for (;;) {
+        const auto outcome = handle_.Wait(1000);
+        if (!outcome) {
+            throw std::runtime_error(outcome.error().Message());
+        }
+        if (*outcome == WaitOutcome::kFinished) {
+            break;
+        }
         if (handler != nullptr) {
             handler->OnTick();
         }
-    }
-    if (status != OS_OK) {
-        throw std::runtime_error("ошибка источника: " + std::string(os_status_str(status)));
     }
 }
 
