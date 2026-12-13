@@ -30,10 +30,12 @@ void MatchRule::AddCondition(std::unique_ptr<ICondition> condition) {
 }
 
 bool MatchRule::Check(const Event& event) {
-    for (const auto& condition : conditions_) {
-        if (!condition->Matches(event)) {
-            return false;
-        }
+    const bool matched = std::ranges::all_of(
+        conditions_, [&event](const auto& condition) {
+            return condition->Matches(event);
+        });
+    if (!matched) {
+        return false;
     }
     CountHit();
     return true;
@@ -77,7 +79,7 @@ bool SequenceRule::Check(const Event& event) {
     });
 
     if (second_->Matches(event)) {
-        auto it = std::find_if(pending_.begin(), pending_.end(), [&](const Pending& p) {
+        auto it = std::ranges::find_if(pending_, [&](const Pending& p) {
             return Linked(p, event);
         });
 

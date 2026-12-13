@@ -8,7 +8,7 @@ namespace nano_edr {
 
 namespace {
 
-bool CharEqualsIgoneCase(char a, char b) {
+bool CharEqualsIgnoreCase(char a, char b) {
     return std::tolower(static_cast<unsigned char>(a)) ==
            std::tolower(static_cast<unsigned char>(b));
 }
@@ -16,7 +16,7 @@ bool CharEqualsIgoneCase(char a, char b) {
 }  // namespace
 
 bool EqualsIgnoreCase(const std::string& a, const std::string& b) {
-    return std::ranges::equal(a, b, CharEqualsIgoneCase);
+    return std::ranges::equal(a, b, CharEqualsIgnoreCase);
 }
 
 bool ContainsIgnoreCase(const std::string& text, const std::string& needle) {
@@ -26,7 +26,7 @@ bool ContainsIgnoreCase(const std::string& text, const std::string& needle) {
     if (needle.size() > text.size()) {
         return false;
     }
-    auto it = std::ranges::search(text, needle, CharEqualsIgoneCase);
+    auto it = std::ranges::search(text, needle, CharEqualsIgnoreCase);
     return !it.empty();
 }
 
@@ -34,9 +34,8 @@ bool EndsWithIgnoreCase(const std::string& text, const std::string& suffix) {
     if (suffix.size() > text.size()) {
         return false;
     }
-    return std::equal(text.end() - suffix.size(), text.end(),
-                      suffix.begin(), suffix.end(),
-                      CharEqualsIgoneCase);
+    return std::equal(suffix.rbegin(), suffix.rend(), text.rbegin(),
+                      CharEqualsIgnoreCase);
 }
 
 }  // namespace nano_edr
